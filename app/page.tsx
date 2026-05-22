@@ -1,65 +1,285 @@
-import Image from "next/image";
+"use client";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { fetchColleges, fetchFilterMeta } from "../lib/api";
+import Navbar from "../components/Navbar";
+import CollegeCard from "../components/CollegeCard";
+import CollegeCardSkeleton from "../components/CollegeCardSkeleton";
+import SearchBar from "../components/SearchBar";
+import FilterPanel from "../components/FilterPanel";
+import Pagination from "../components/Pagination";
+import { BarChart2, GraduationCap, TrendingUp, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
-export default function Home() {
+const SORT_OPTIONS = [
+  { value: "rating", label: "Top Rated" },
+  { value: "fees", label: "Lowest Fees" },
+  { value: "nirf_rank", label: "NIRF Rank" },
+  { value: "established", label: "Oldest First" },
+];
+
+const DEFAULT_FILTERS = {
+  location: "all",
+  minFees: "",
+  maxFees: "",
+  course: "all",
+  type: "all",
+};
+
+function useDebounce(value, delay) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+  return debounced;
+}
+
+export default function HomePage() {
+  const router = useRouter();
+  const [colleges, setColleges] = useState([]);
+  const [pagination, setPagination] = useState({ total: 0, page: 1, totalPages: 1 });
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [sortBy, setSortBy] = useState("rating");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [meta, setMeta] = useState(null);
+  const [compareList, setCompareList] = useState([]); // up to 2 college ids
+  const [compareNames, setCompareNames] = useState({});
+  const resultsRef = useRef(null);
+
+  const debouncedSearch = useDebounce(search, 350);
+
+  // Fetch filter metadata once
+  useEffect(() => {
+    fetchFilterMeta()
+      .then((res) => setMeta(res.data))
+      .catch(console.error);
+  }, []);
+
+  // Fetch colleges on filter/search/page change
+  useEffect(() => {
+    setLoading(true);
+    const params = {
+      search: debouncedSearch,
+      page: currentPage,
+      limit: 12,
+      sortBy,
+      order: sortBy === "fees" || sortBy === "nirf_rank" ? "asc" : "desc",
+    };
+    if (filters.location !== "all") params.location = filters.location;
+    if (filters.minFees) params.minFees = filters.minFees;
+    if (filters.maxFees) params.maxFees = filters.maxFees;
+    if (filters.course !== "all") params.course = filters.course;
+    if (filters.type !== "all") params.type = filters.type;
+
+    fetchColleges(params)
+      .then((res) => {
+        setColleges(res.data);
+        setPagination(res.pagination);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [debouncedSearch, filters, sortBy, currentPage]);
+
+  // Reset page when filters/search change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, filters, sortBy]);
+
+  const handleToggleCompare = useCallback((id, name) => {
+    setCompareList((prev) => {
+      if (prev.includes(id)) return prev.filter((i) => i !== id);
+      if (prev.length < 2) {
+        setCompareNames((n) => ({ ...n, [id]: name }));
+        return [...prev, id];
+      }
+      return prev;
+    });
+  }, []);
+
+  const activeFilterCount = Object.entries(filters).filter(
+    ([k, v]) => v !== "all" && v !== ""
+  ).length;
+
+  const scrollToResults = () => {
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handlePageChange = (p) => {
+    setCurrentPage(p);
+    scrollToResults();
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen grain-overlay">
+      <Navbar />
+
+      {/* Hero */}
+      <section className="relative bg-ink-900 text-white overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 20% 50%, #fbbf24 0%, transparent 50%), radial-gradient(circle at 80% 20%, #f59e0b 0%, transparent 40%)",
+            }}
+            className="w-full h-full"
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-amber-500/20 border border-amber-500/30 rounded-full text-amber-300 text-xs font-body mb-6">
+              <GraduationCap size={12} />
+              <span>20+ Colleges across India</span>
+            </div>
+            <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-4">
+              Find Your Perfect
+              <br />
+              <span className="text-amber-400">College</span> in India
+            </h1>
+            <p className="text-ink-300 font-body text-lg mb-8">
+              Search, compare, and predict admissions across IITs, NITs, IIITs and top private universities.
+            </p>
+
+            {/* Hero search */}
+            <div className="flex gap-3 max-w-lg">
+              <SearchBar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by college name..."
+              />
+              <button onClick={scrollToResults} className="btn-amber whitespace-nowrap">
+                Search <ArrowRight size={16} />
+              </button>
+            </div>
+
+            {/* Quick stats */}
+            <div className="flex items-center gap-8 mt-10 text-sm font-body">
+              {[
+                { label: "Colleges", value: "20+" },
+                { label: "States", value: "12+" },
+                { label: "Courses", value: "50+" },
+              ].map(({ label, value }) => (
+                <div key={label}>
+                  <div className="font-display text-2xl font-bold text-amber-400">{value}</div>
+                  <div className="text-ink-400">{label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8" ref={resultsRef}>
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* Sidebar filters */}
+          <aside className="lg:w-72 shrink-0">
+            <FilterPanel
+              filters={filters}
+              onChange={setFilters}
+              meta={meta}
+              activeCount={activeFilterCount}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </aside>
+
+          {/* Results */}
+          <div className="flex-1 min-w-0">
+            {/* Toolbar */}
+            <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
+              <div className="flex-1 max-w-sm">
+                <SearchBar value={search} onChange={setSearch} placeholder="Search colleges..." />
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-body text-ink-500 whitespace-nowrap">
+                  {loading ? "Loading..." : `${pagination.total} results`}
+                </span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="input-field !py-2 !w-auto text-sm"
+                >
+                  {SORT_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Cards grid */}
+            {loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {Array.from({ length: 9 }).map((_, i) => (
+                  <CollegeCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : colleges.length === 0 ? (
+              <div className="text-center py-20 text-ink-400">
+                <GraduationCap size={48} className="mx-auto mb-4 opacity-30" />
+                <p className="font-display text-xl font-semibold text-ink-600">No colleges found</p>
+                <p className="text-sm mt-1">Try adjusting your search or filters</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {colleges.map((college) => (
+                  <CollegeCard
+                    key={college._id}
+                    college={college}
+                    compareList={compareList}
+                    onToggleCompare={handleToggleCompare}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Pagination */}
+            <Pagination
+              currentPage={pagination.page}
+              totalPages={pagination.totalPages}
+              onPageChange={handlePageChange}
+            />
+          </div>
         </div>
       </main>
+
+      {/* Compare Dock — appears when ≥1 college selected */}
+      {compareList.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-slide-up">
+          <div className="bg-ink-900 text-white rounded-2xl shadow-2xl px-5 py-3.5 flex items-center gap-4 border border-ink-700">
+            <BarChart2 size={18} className="text-amber-400 shrink-0" />
+            <div className="flex items-center gap-2 text-sm font-body">
+              {compareList.length === 1 ? (
+                <span className="text-ink-300">
+                  <span className="text-white font-medium">{compareNames[compareList[0]]}</span> selected — pick one more to compare
+                </span>
+              ) : (
+                <span className="text-ink-300">
+                  <span className="text-white font-medium">{compareNames[compareList[0]]}</span>
+                  <span className="mx-2 text-ink-500">vs</span>
+                  <span className="text-white font-medium">{compareNames[compareList[1]]}</span>
+                </span>
+              )}
+            </div>
+            {compareList.length === 2 && (
+              <Link
+                href={`/compare?ids=${compareList.join(",")}`}
+                className="btn-amber text-xs px-4 py-2"
+              >
+                Compare Now
+              </Link>
+            )}
+            <button
+              onClick={() => { setCompareList([]); setCompareNames({}); }}
+              className="text-ink-400 hover:text-white transition-colors text-xs"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
