@@ -61,7 +61,7 @@ export default function HomePage() {
   // Fetch colleges on filter/search/page change
   useEffect(() => {
     setLoading(true);
-    const params = {
+    const params : any = {
       search: debouncedSearch,
       page: currentPage,
       limit: 12,
