@@ -1,67 +1,121 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap");
 @import "tailwindcss";
 
+/* ─── Google Fonts ─────────────────────────────────────────────────────────── */
+
+/* ─── Tailwind v4 Theme ─────────────────────────────────────────────────────── */
 @theme {
-  /* Ink */
-  --color-ink-50: #f5f4f0;
+  /* Ink — warm dark brown palette */
+  --color-ink-50:  #f5f4f0;
   --color-ink-100: #e8e5de;
-  --color-ink-200: #b5ae9e;
-  --color-ink-300: #938a77;
-  --color-ink-400: #776f5e;
+  --color-ink-200: #d1ccbf;
+  --color-ink-300: #b5ae9e;
+  --color-ink-400: #938a77;
+  --color-ink-500: #776f5e;
+  --color-ink-600: #5e5849;
   --color-ink-700: #47433a;
-  --color-ink-800: #2b2923;
+  --color-ink-800: #2e2c25;
   --color-ink-900: #1a1914;
+  --color-ink-950: #0e0d0b;
 
   /* Amber */
+  --color-amber-50:  #fffbeb;
   --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
   --color-amber-400: #fbbf24;
   --color-amber-500: #f59e0b;
   --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
   --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+
+  /* Emerald */
+  --color-emerald-50:  #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
 
   /* Blue */
+  --color-blue-50:  #eff6ff;
   --color-blue-100: #dbeafe;
+  --color-blue-200: #bfdbfe;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
   --color-blue-800: #1e40af;
 
   /* Purple */
+  --color-purple-50:  #faf5ff;
   --color-purple-100: #f3e8ff;
+  --color-purple-700: #7e22ce;
   --color-purple-800: #6b21a8;
 
-  /* Emerald */
-  --color-emerald-100: #d1fae5;
-  --color-emerald-500: #10b981;
-  --color-emerald-800: #065f46;
-
   /* Rose */
+  --color-rose-50:  #fff1f2;
   --color-rose-100: #ffe4e6;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
   --color-rose-800: #9f1239;
 
-  /* Fonts */
-  --font-body: "Inter", sans-serif;
-  --font-display: "Inter", sans-serif;
+  /* Teal */
+  --color-teal-50:  #f0fdfa;
+  --color-teal-100: #ccfbf1;
+  --color-teal-200: #99f6e4;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0f766e;
 
-  /* Shadows */
-  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-card-hover: 0 10px 24px rgba(0, 0, 0, 0.12);
+  /* Fonts */
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body:    "DM Sans", sans-serif;
+  --font-mono:    "JetBrains Mono", monospace;
+
+  /* Custom shadows */
+  --shadow-card:       0 2px 8px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04);
+  --shadow-card-hover: 0 8px 30px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.06);
+  --shadow-glow:       0 0 20px rgba(245, 158, 11, 0.25);
+
+  /* Custom animations (generates animate-* utility classes) */
+  --animate-fade-in:  fadeIn  0.4s ease forwards;
+  --animate-slide-up: slideUp 0.5s ease forwards;
+  --animate-scale-in: scaleIn 0.3s ease forwards;
+  --animate-shimmer:  shimmer 1.8s linear infinite;
+}
+
+/* ─── Keyframes ─────────────────────────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
 @keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-
-  100% {
-    background-position: -200% 0;
-  }
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
 }
 
+/* ─── Base ──────────────────────────────────────────────────────────────────── */
 @layer base {
-  * {
-    box-sizing: border-box;
-  }
+  * { box-sizing: border-box; }
 
-  html {
-    scroll-behavior: smooth;
-  }
+  html { scroll-behavior: smooth; }
 
   body {
     min-height: 100vh;
@@ -76,149 +130,113 @@
   }
 }
 
+/* ─── Component Utilities ───────────────────────────────────────────────────── */
 @layer components {
+  /* ── Buttons ── */
   .btn-primary {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 active:scale-95 shadow-sm;
-
-    background-color: var(--color-ink-900);
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium
+           transition-all duration-200 active:scale-95 shadow-sm;
+    background: var(--color-ink-900);
     color: var(--color-ink-50);
+    font-family: var(--font-body);
   }
-
-  .btn-primary:hover {
-    background-color: var(--color-ink-700);
-  }
+  .btn-primary:hover { background: var(--color-ink-700); }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium border transition-all duration-200 active:scale-95;
-
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium
+           border transition-all duration-200 active:scale-95;
     background: white;
     color: var(--color-ink-800);
     border-color: var(--color-ink-200);
+    font-family: var(--font-body);
   }
-
   .btn-secondary:hover {
     background: var(--color-ink-50);
     border-color: var(--color-ink-300);
   }
 
   .btn-amber {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 active:scale-95 shadow-sm;
-
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium
+           transition-all duration-200 active:scale-95 shadow-sm;
     background: var(--color-amber-500);
     color: white;
+    font-family: var(--font-body);
   }
+  .btn-amber:hover { background: var(--color-amber-600); }
 
-  .btn-amber:hover {
-    background: var(--color-amber-600);
-  }
-
+  /* ── Cards ── */
   .card {
     @apply rounded-2xl border transition-all duration-300;
-
     background: white;
     border-color: var(--color-ink-100);
     box-shadow: var(--shadow-card);
   }
-
-  .card-hover {
-    @apply cursor-pointer;
-  }
-
+  .card-hover { @apply cursor-pointer; }
   .card-hover:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-card-hover);
   }
 
+  /* ── Badges ── */
   .badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    font-family: var(--font-body);
   }
+  .badge-iit       { background: var(--color-amber-100); color: var(--color-amber-800); }
+  .badge-nit       { background: var(--color-blue-100);  color: var(--color-blue-800); }
+  .badge-iiit      { background: var(--color-purple-100); color: var(--color-purple-800); }
+  .badge-government{ background: var(--color-emerald-100); color: var(--color-emerald-800); }
+  .badge-private   { background: var(--color-rose-100);  color: var(--color-rose-800); }
+  .badge-deemed    { background: var(--color-ink-100);   color: var(--color-ink-700); }
 
-  .badge-iit {
-    background: var(--color-amber-100);
-    color: var(--color-amber-800);
-  }
-
-  .badge-nit {
-    background: var(--color-blue-100);
-    color: var(--color-blue-800);
-  }
-
-  .badge-iiit {
-    background: var(--color-purple-100);
-    color: var(--color-purple-800);
-  }
-
-  .badge-government {
-    background: var(--color-emerald-100);
-    color: var(--color-emerald-800);
-  }
-
-  .badge-private {
-    background: var(--color-rose-100);
-    color: var(--color-rose-800);
-  }
-
-  .badge-deemed {
-    background: var(--color-ink-100);
-    color: var(--color-ink-700);
-  }
-
+  /* ── Form Input ── */
   .input-field {
-    @apply w-full px-4 py-3 rounded-xl text-sm border transition-all duration-200 focus:outline-none focus:ring-2;
-
+    @apply w-full px-4 py-3 rounded-xl text-sm border transition-all duration-200
+           focus:outline-none focus:ring-2;
     background: white;
     color: var(--color-ink-900);
     border-color: var(--color-ink-200);
+    font-family: var(--font-body);
   }
+  .input-field::placeholder { color: var(--color-ink-400); }
+  .input-field:focus { border-color: var(--color-amber-400); --tw-ring-color: var(--color-amber-200); }
 
-  .input-field::placeholder {
-    color: var(--color-ink-400);
-  }
-
+  /* ── Typography ── */
   .section-title {
     @apply text-2xl font-bold;
-
     color: var(--color-ink-900);
+    font-family: var(--font-display);
   }
 
+  /* ── Skeleton loader ── */
   .skeleton {
     @apply rounded-lg;
-
     background: linear-gradient(
       90deg,
       var(--color-ink-100) 25%,
-      var(--color-ink-50) 50%,
+      var(--color-ink-50)  50%,
       var(--color-ink-100) 75%
     );
-
     background-size: 200% 100%;
-    animation: shimmer 2s linear infinite;
+    animation: var(--animate-shimmer);
   }
 }
 
+/* ─── Utilities ─────────────────────────────────────────────────────────────── */
 @layer utilities {
   .text-gradient {
-    background: linear-gradient(
-      135deg,
-      #1a1914 0%,
-      #47433a 50%,
-      #776f5e 100%
-    );
-
+    background: linear-gradient(135deg, #1a1914 0%, #47433a 50%, #776f5e 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
-
   .text-gradient-amber {
-    background: linear-gradient(
-      135deg,
-      #d97706 0%,
-      #f59e0b 100%
-    );
-
+    background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
+  .shadow-card       { box-shadow: var(--shadow-card); }
+  .shadow-card-hover { box-shadow: var(--shadow-card-hover); }
+  .shadow-glow       { box-shadow: var(--shadow-glow); }
 }

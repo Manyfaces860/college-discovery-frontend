@@ -1,38 +1,59 @@
 "use client";
+
 import Link from "next/link";
 import { MapPin, Star, IndianRupee, Award, Plus, Check } from "lucide-react";
 import clsx from "clsx";
+import type { College, CollegeType } from "../types";
 
-function formatFees(fees) {
-  if (fees >= 100000) return `₹${(fees / 100000).toFixed(1)}L/yr`;
-  if (fees >= 1000) return `₹${(fees / 1000).toFixed(0)}K/yr`;
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatFees(fees: number | undefined): string {
+  if (fees == null) return "N/A";
+  if (fees >= 100_000) return `₹${(fees / 100_000).toFixed(1)}L/yr`;
+  if (fees >= 1_000)   return `₹${(fees / 1_000).toFixed(0)}K/yr`;
   return `₹${fees}/yr`;
 }
 
-function typeBadgeClass(type) {
-  const map = {
-    IIT: "badge-iit",
-    NIT: "badge-nit",
-    IIIT: "badge-iiit",
+function typeBadgeClass(type: CollegeType | string): string {
+  const map: Record<string, string> = {
+    IIT:        "badge-iit",
+    NIT:        "badge-nit",
+    IIIT:       "badge-iiit",
     Government: "badge-government",
-    Private: "badge-private",
-    Deemed: "badge-deemed",
+    Private:    "badge-private",
+    Deemed:     "badge-deemed",
   };
-  return map[type] || "badge bg-ink-100 text-ink-700";
+  return map[type] ?? "badge bg-ink-100 text-ink-700";
 }
 
-export default function CollegeCard({ college, compareList = [], onToggleCompare }) {
-  const inCompare = compareList.includes(college._id || college.slug);
-  const canAdd = compareList.length < 2 || inCompare;
+// ─── Props ────────────────────────────────────────────────────────────────────
+
+interface CollegeCardProps {
+  college:          College;
+  compareList?:     string[];
+  onToggleCompare?: (id: string, name: string) => void;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+export default function CollegeCard({
+  college,
+  compareList = [],
+  onToggleCompare,
+}: CollegeCardProps) {
+  const cardId   = college._id ?? college.slug;
+  const inCompare = compareList.includes(cardId);
+  const canAdd    = compareList.length < 2 || inCompare;
 
   return (
-    <div className="card-hover group relative flex flex-col overflow-hidden animate-fade-in">
-      {/* Color accent strip */}
+    <div className="card card-hover group relative flex flex-col overflow-hidden animate-fade-in">
+      {/* Amber accent strip on hover */}
       <div className="h-1 w-full bg-gradient-to-r from-amber-400 to-amber-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
       {/* Card body */}
       <div className="p-5 flex flex-col gap-3 flex-1">
-        {/* Header row */}
+
+        {/* Header row: name + type badge */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <Link
@@ -48,12 +69,13 @@ export default function CollegeCard({ college, compareList = [], onToggleCompare
               </span>
             </div>
           </div>
-          <span className={typeBadgeClass(college.type)}>{college.type}</span>
+          <span className={clsx("badge", typeBadgeClass(college.type))}>
+            {college.type}
+          </span>
         </div>
 
         {/* Stats row */}
         <div className="flex items-center gap-4 py-3 border-y border-ink-100">
-          {/* Rating */}
           <div className="flex items-center gap-1">
             <Star size={14} className="fill-amber-400 text-amber-400" />
             <span className="text-sm font-semibold font-body text-ink-800">
@@ -61,14 +83,12 @@ export default function CollegeCard({ college, compareList = [], onToggleCompare
             </span>
           </div>
 
-          {/* Fees */}
           <div className="flex items-center gap-1 text-ink-600">
             <IndianRupee size={13} />
             <span className="text-sm font-body">{formatFees(college.fees)}</span>
           </div>
 
-          {/* NIRF rank if available */}
-          {college.nirf_rank && (
+          {college.nirf_rank != null && (
             <div className="flex items-center gap-1 text-ink-600">
               <Award size={13} />
               <span className="text-xs font-body">NIRF #{college.nirf_rank}</span>
@@ -97,16 +117,22 @@ export default function CollegeCard({ college, compareList = [], onToggleCompare
 
           {onToggleCompare && (
             <button
-              onClick={() => onToggleCompare(college._id || college.slug, college.name)}
+              onClick={() => onToggleCompare(cardId, college.name)}
               disabled={!canAdd}
-              title={inCompare ? "Remove from compare" : canAdd ? "Add to compare" : "Compare list full"}
+              title={
+                inCompare
+                  ? "Remove from compare"
+                  : canAdd
+                  ? "Add to compare"
+                  : "Compare list full"
+              }
               className={clsx(
                 "p-2 rounded-xl border text-sm transition-all duration-200",
                 inCompare
                   ? "bg-amber-500 border-amber-500 text-white hover:bg-amber-600"
                   : canAdd
                   ? "bg-white border-ink-200 text-ink-600 hover:border-amber-400 hover:text-amber-600"
-                  : "bg-ink-50 border-ink-200 text-ink-300 cursor-not-allowed"
+                  : "bg-ink-50 border-ink-200 text-ink-300 cursor-not-allowed",
               )}
             >
               {inCompare ? <Check size={16} /> : <Plus size={16} />}

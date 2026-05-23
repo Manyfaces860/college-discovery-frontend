@@ -1,19 +1,36 @@
 "use client";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import clsx from "clsx";
 
-export default function Pagination({ currentPage, totalPages, onPageChange }) {
+interface PaginationProps {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}
+
+export default function Pagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: PaginationProps) {
   if (totalPages <= 1) return null;
 
-  const pages = [];
+  const pages: (number | string)[] = [];
   const delta = 2;
   const left = Math.max(2, currentPage - delta);
   const right = Math.min(totalPages - 1, currentPage + delta);
 
   pages.push(1);
+
   if (left > 2) pages.push("...");
-  for (let i = left; i <= right; i++) pages.push(i);
+
+  for (let i = left; i <= right; i++) {
+    pages.push(i);
+  }
+
   if (right < totalPages - 1) pages.push("...");
+
   if (totalPages > 1) pages.push(totalPages);
 
   return (
@@ -28,13 +45,16 @@ export default function Pagination({ currentPage, totalPages, onPageChange }) {
 
       {pages.map((page, i) =>
         page === "..." ? (
-          <span key={`ellipsis-${i}`} className="px-2 text-ink-400 font-body text-sm">
+          <span
+            key={`ellipsis-${i}`}
+            className="px-2 text-ink-400 font-body text-sm"
+          >
             ···
           </span>
         ) : (
           <button
             key={page}
-            onClick={() => onPageChange(page)}
+            onClick={() => onPageChange(Number(page))}
             className={clsx(
               "w-9 h-9 rounded-lg text-sm font-medium font-body transition-all duration-150",
               page === currentPage

@@ -1,4 +1,5 @@
 "use client";
+
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -6,37 +7,53 @@ import { compareColleges, fetchColleges } from "../../lib/api";
 import Navbar from "../../components/Navbar";
 import {
   BarChart2, Plus, Trash2, Star, IndianRupee, MapPin, Award,
-  TrendingUp, BookOpen, ArrowLeft, Check, X, GraduationCap
+  TrendingUp, BookOpen, ArrowLeft, Check, X, GraduationCap,
 } from "lucide-react";
 import clsx from "clsx";
+import type { College } from "../../types/index";
 
-function formatFees(fees) {
-  if (!fees && fees !== 0) return "—";
-  if (fees >= 100000) return `₹${(fees / 100000).toFixed(1)}L/yr`;
-  return `₹${(fees / 1000).toFixed(0)}K/yr`;
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatFees(fees: number | null | undefined): string {
+  if (fees == null) return "—";
+  if (fees >= 100_000) return `₹${(fees / 100_000).toFixed(1)}L/yr`;
+  return `₹${(fees / 1_000).toFixed(0)}K/yr`;
 }
 
-function Metric({ label, values, format, higher = "better", icon: Icon }) {
+// ─── Metric Row Component ─────────────────────────────────────────────────────
+
+interface MetricProps {
+  label: string;
+  values: (number | null | undefined)[];
+  format?: (v: number | null | undefined) => string;
+  higher?: "better" | "lower";
+  icon?: React.ComponentType<{ size?: number; className?: string }>;
+}
+
+function Metric({ label, values, format, higher = "better", icon: Icon }: MetricProps) {
   const [a, b] = values.map((v) => (v == null ? null : Number(v)));
-  const winner =
+
+  const winner: 0 | 1 | null =
     a == null || b == null
       ? null
       : higher === "better"
-      ? a > b ? 0 : b > a ? 1 : null
-      : a < b ? 0 : b < a ? 1 : null;
+        ? a > b ? 0 : b > a ? 1 : null
+        : a < b ? 0 : b < a ? 1 : null;
 
   return (
     <tr className="border-b border-ink-100 hover:bg-ink-50 transition-colors">
-      <td className="py-4 px-4 text-sm font-semibold font-body text-ink-600 flex items-center gap-2">
-        {Icon && <Icon size={14} className="text-amber-500 shrink-0" />}
-        {label}
+      <td className="py-4 px-4 text-sm font-semibold font-body text-ink-600">
+        <span className="flex items-center gap-2">
+          {Icon && <Icon size={14} className="text-amber-500 shrink-0" />}
+          {label}
+        </span>
       </td>
       {values.map((v, i) => (
         <td
           key={i}
           className={clsx(
             "py-4 px-4 text-center text-sm font-body",
-            winner === i ? "font-bold text-emerald-600" : "text-ink-800"
+            winner === i ? "font-bold text-emerald-600" : "text-ink-800",
           )}
         >
           <span className="flex items-center justify-center gap-1">
@@ -49,95 +66,99 @@ function Metric({ label, values, format, higher = "better", icon: Icon }) {
   );
 }
 
+// ─── Page Component ───────────────────────────────────────────────────────────
+
 export default function ComparePage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [colleges, setColleges] = useState([null, null]);
-  const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(["", ""]);
-  const [searchResults, setSearchResults] = useState([[], []]);
-  const [searchLoading, setSearchLoading] = useState([false, false]);
+
+  const [colleges, setColleges]           = useState<[College | null, College | null]>([null, null]);
+  const [loading, setLoading]             = useState<boolean>(false);
+  const [searchQuery, setSearchQuery]     = useState<[string, string]>(["", ""]);
+  const [searchResults, setSearchResults] = useState<[College[], College[]]>([[], []]);
+  const [searchLoading, setSearchLoading] = useState<[boolean, boolean]>([false, false]);
 
   // Load colleges from URL params
   useEffect(() => {
     const ids = searchParams.get("ids");
     if (!ids) return;
+
     const idList = ids.split(",").filter(Boolean).slice(0, 2);
     if (idList.length < 2) return;
 
     setLoading(true);
     compareColleges(idList)
-      .then((res) => setColleges(res.data))
+      .then((res: { data: [College, College] }) => setColleges(res.data))
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [searchParams]);
 
-  // Search for a college to add in a slot
-  const handleSearch = async (slot, q) => {
-    const newQ = [...searchQuery];
+  // Search for a college to fill a slot
+  const handleSearch = async (slot: 0 | 1, q: string): Promise<void> => {
+    const newQ = [...searchQuery] as [string, string];
     newQ[slot] = q;
     setSearchQuery(newQ);
 
     if (!q.trim()) {
-      const r = [...searchResults];
+      const r = [...searchResults] as [College[], College[]];
       r[slot] = [];
       setSearchResults(r);
       return;
     }
 
-    const l = [...searchLoading];
+    const l = [...searchLoading] as [boolean, boolean];
     l[slot] = true;
     setSearchLoading(l);
 
     try {
       const res = await fetchColleges({ search: q, limit: 6 });
-      const r = [...searchResults];
-      r[slot] = res.data;
+      const r = [...searchResults] as [College[], College[]];
+      r[slot] = res.data as College[];
       setSearchResults(r);
     } catch (e) {
       console.error(e);
     } finally {
-      const l2 = [...searchLoading];
+      const l2 = [...searchLoading] as [boolean, boolean];
       l2[slot] = false;
       setSearchLoading(l2);
     }
   };
 
-  const selectCollege = (slot, college) => {
-    const newColleges = [...colleges];
-    newColleges[slot] = college;
-    setColleges(newColleges);
+  const selectCollege = (slot: 0 | 1, college: College): void => {
+    const next = [...colleges] as [College | null, College | null];
+    next[slot] = college;
+    setColleges(next);
 
-    // clear search
-    const newQ = [...searchQuery];
+    const newQ = [...searchQuery] as [string, string];
     newQ[slot] = "";
     setSearchQuery(newQ);
-    const r = [...searchResults];
+
+    const r = [...searchResults] as [College[], College[]];
     r[slot] = [];
     setSearchResults(r);
 
-    // Update URL
-    const ids = newColleges.filter(Boolean).map((c) => c.slug || c._id);
+    const ids = next.filter(Boolean).map((c) => c!.slug || c!._id);
     if (ids.length === 2) {
       router.push(`/compare?ids=${ids.join(",")}`);
     }
   };
 
-  const removeCollege = (slot) => {
-    const newColleges = [...colleges];
-    newColleges[slot] = null;
-    setColleges(newColleges);
+  const removeCollege = (slot: 0 | 1): void => {
+    const next = [...colleges] as [College | null, College | null];
+    next[slot] = null;
+    setColleges(next);
   };
 
   const [c1, c2] = colleges;
-  const bothSelected = c1 && c2;
+  const bothSelected = c1 != null && c2 != null;
 
   return (
     <div className="min-h-screen bg-ink-50">
       <Navbar />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        {/* Header */}
+
+        {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="flex items-center gap-4 mb-8">
           <Link href="/" className="btn-secondary !px-3">
             <ArrowLeft size={16} />
@@ -150,9 +171,9 @@ export default function ComparePage() {
           </div>
         </div>
 
-        {/* College Selectors */}
+        {/* ── College Selectors ────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          {[0, 1].map((slot) => (
+          {([0, 1] as const).map((slot) => (
             <div key={slot} className="relative">
               {colleges[slot] ? (
                 /* Selected college card */
@@ -165,26 +186,27 @@ export default function ComparePage() {
                         </span>
                       </div>
                       <Link
-                        href={`/college/${colleges[slot].slug}`}
+                        href={`/college/${colleges[slot]!.slug}`}
                         className="font-display text-base font-bold text-ink-900 hover:text-amber-600 transition-colors line-clamp-2"
                       >
-                        {colleges[slot].name}
+                        {colleges[slot]!.name}
                       </Link>
                       <div className="flex items-center gap-1 text-xs text-ink-500 mt-1 font-body">
                         <MapPin size={11} />
-                        {colleges[slot].location?.city}, {colleges[slot].location?.state}
+                        {colleges[slot]!.location?.city}, {colleges[slot]!.location?.state}
                       </div>
                     </div>
                     <button
                       onClick={() => removeCollege(slot)}
                       className="p-1.5 rounded-lg hover:bg-rose-50 hover:text-rose-500 transition-colors ml-2"
+                      aria-label="Remove college"
                     >
                       <X size={15} />
                     </button>
                   </div>
                 </div>
               ) : (
-                /* Search/select slot */
+                /* Search / select slot */
                 <div className="card p-4 border-2 border-dashed border-ink-200">
                   <p className="text-xs font-semibold font-body text-ink-500 mb-2 uppercase tracking-wider">
                     Select College {slot + 1}
@@ -216,7 +238,7 @@ export default function ComparePage() {
                   {!colleges[slot] && !searchQuery[slot] && (
                     <div className="mt-3 flex items-center justify-center gap-2 text-ink-300 py-4">
                       <Plus size={20} />
-                      <span className="font-body text-sm">Search & add college</span>
+                      <span className="font-body text-sm">Search &amp; add college</span>
                     </div>
                   )}
                 </div>
@@ -225,15 +247,16 @@ export default function ComparePage() {
           ))}
         </div>
 
-        {/* Comparison Table */}
+        {/* ── Loading Skeleton ─────────────────────────────────────────────── */}
         {loading && (
           <div className="space-y-2">
-            {[...Array(6)].map((_, i) => (
+            {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="skeleton h-14 rounded-xl" />
             ))}
           </div>
         )}
 
+        {/* ── Comparison Table ─────────────────────────────────────────────── */}
         {bothSelected && !loading && (
           <div className="card overflow-hidden animate-slide-up">
             <div className="overflow-x-auto">
@@ -241,7 +264,7 @@ export default function ComparePage() {
                 <thead>
                   <tr className="bg-ink-900 text-white">
                     <th className="py-4 px-4 text-left text-sm font-semibold font-body w-40">Metric</th>
-                    {[c1, c2].map((c, i) => (
+                    {([c1, c2] as College[]).map((c, i) => (
                       <th key={i} className="py-4 px-4 text-center text-sm font-semibold font-body">
                         <div className="font-display text-base font-bold">{c.name}</div>
                         <div className="text-xs text-ink-400 font-body font-normal mt-0.5">
@@ -252,71 +275,23 @@ export default function ComparePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  <Metric
-                    label="Rating"
-                    values={[c1.rating, c2.rating]}
-                    format={(v) => (v ? `${Number(v).toFixed(1)} / 5` : "—")}
-                    higher="better"
-                    icon={Star}
-                  />
-                  <Metric
-                    label="Annual Fees"
-                    values={[c1.fees, c2.fees]}
-                    format={formatFees}
-                    higher="lower"
-                    icon={IndianRupee}
-                  />
-                  <Metric
-                    label="NIRF Rank"
-                    values={[c1.nirf_rank, c2.nirf_rank]}
-                    format={(v) => (v ? `#${v}` : "—")}
-                    higher="lower"
-                    icon={Award}
-                  />
-                  <Metric
-                    label="Placement Rate"
-                    values={[c1.placements?.placementRate, c2.placements?.placementRate]}
-                    format={(v) => (v != null ? `${v}%` : "—")}
-                    higher="better"
-                    icon={TrendingUp}
-                  />
-                  <Metric
-                    label="Avg Package"
-                    values={[c1.placements?.averagePackage, c2.placements?.averagePackage]}
-                    format={(v) => (v != null ? `${v} LPA` : "—")}
-                    higher="better"
-                    icon={TrendingUp}
-                  />
-                  <Metric
-                    label="Highest Package"
-                    values={[c1.placements?.highestPackage, c2.placements?.highestPackage]}
-                    format={(v) => (v != null ? `${v} LPA` : "—")}
-                    higher="better"
-                    icon={TrendingUp}
-                  />
-                  <Metric
-                    label="No. of Courses"
-                    values={[c1.courses?.length, c2.courses?.length]}
-                    format={(v) => (v != null ? v : "—")}
-                    higher="better"
-                    icon={BookOpen}
-                  />
-                  <Metric
-                    label="Established"
-                    values={[c1.established, c2.established]}
-                    format={(v) => v || "—"}
-                    higher="lower"
-                    icon={Award}
-                  />
+                  <Metric label="Rating"         values={[c1.rating,                     c2.rating]}                     format={(v) => v != null ? `${Number(v).toFixed(1)} / 5` : "—"} higher="better" icon={Star}       />
+                  <Metric label="Annual Fees"    values={[c1.fees,                       c2.fees]}                       format={formatFees}                                               higher="lower"  icon={IndianRupee}/>
+                  <Metric label="NIRF Rank"      values={[c1.nirf_rank,                  c2.nirf_rank]}                  format={(v) => v != null ? `#${v}` : "—"}                         higher="lower"  icon={Award}      />
+                  <Metric label="Placement Rate" values={[c1.placements?.placementRate,  c2.placements?.placementRate]}  format={(v) => v != null ? `${v}%` : "—"}                         higher="better" icon={TrendingUp}  />
+                  <Metric label="Avg Package"    values={[c1.placements?.averagePackage, c2.placements?.averagePackage]} format={(v) => v != null ? `${v} LPA` : "—"}                      higher="better" icon={TrendingUp}  />
+                  <Metric label="Highest Pkg"    values={[c1.placements?.highestPackage, c2.placements?.highestPackage]} format={(v) => v != null ? `${v} LPA` : "—"}                      higher="better" icon={TrendingUp}  />
+                  <Metric label="No. of Courses" values={[c1.courses?.length,            c2.courses?.length]}            format={(v) => v != null ? String(v) : "—"}                       higher="better" icon={BookOpen}    />
+                  <Metric label="Established"    values={[c1.established,               c2.established]}                format={(v) => v != null ? String(v) : "—"}                       higher="lower"  icon={Award}      />
 
-                  {/* Accreditation row */}
+                  {/* NAAC Grade */}
                   <tr className="border-b border-ink-100 hover:bg-ink-50 transition-colors">
                     <td className="py-4 px-4 text-sm font-semibold font-body text-ink-600">NAAC Grade</td>
-                    {[c1, c2].map((c, i) => (
+                    {([c1, c2] as College[]).map((c, i) => (
                       <td key={i} className="py-4 px-4 text-center text-sm font-body text-ink-800">
-                        {c.accreditation ? (
-                          <span className="badge bg-emerald-100 text-emerald-700">{c.accreditation}</span>
-                        ) : "—"}
+                        {c.accreditation
+                          ? <span className="badge bg-emerald-100 text-emerald-700">{c.accreditation}</span>
+                          : "—"}
                       </td>
                     ))}
                   </tr>
@@ -324,7 +299,7 @@ export default function ComparePage() {
                   {/* Type */}
                   <tr className="border-b border-ink-100">
                     <td className="py-4 px-4 text-sm font-semibold font-body text-ink-600">Type</td>
-                    {[c1, c2].map((c, i) => (
+                    {([c1, c2] as College[]).map((c, i) => (
                       <td key={i} className="py-4 px-4 text-center">
                         <span className="badge bg-ink-100 text-ink-700 text-xs">{c.type}</span>
                       </td>
@@ -336,14 +311,14 @@ export default function ComparePage() {
                     <td className="py-4 px-4 text-sm font-semibold font-body text-ink-600 align-top">
                       Top Recruiters
                     </td>
-                    {[c1, c2].map((c, i) => (
+                    {([c1, c2] as College[]).map((c, i) => (
                       <td key={i} className="py-4 px-4 text-center">
                         <div className="flex flex-wrap gap-1 justify-center">
                           {c.placements?.topRecruiters?.slice(0, 4).map((r) => (
                             <span key={r} className="px-2 py-0.5 bg-ink-100 text-ink-600 rounded-full text-xs font-body">
                               {r}
                             </span>
-                          )) || "—"}
+                          )) ?? "—"}
                         </div>
                       </td>
                     ))}
@@ -360,6 +335,7 @@ export default function ComparePage() {
           </div>
         )}
 
+        {/* ── Empty State ──────────────────────────────────────────────────── */}
         {!bothSelected && !loading && (
           <div className="text-center py-16 text-ink-400">
             <BarChart2 size={48} className="mx-auto mb-4 opacity-25" />
